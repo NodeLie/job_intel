@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>job-intel // terminal</title>
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0d0d;
+      --bg-panel:  #111;
+      --bg-row:    #141414;
+      --border:    #1a3a1a;
+      --green:     #00ff41;
+      --green-dim: #00b32c;
+      --green-lo:  #004d12;
+      --cyan:      #00e5ff;
+      --yellow:    #ffe600;
+      --red:       #ff3c3c;
+      --gray:      #4a6a4a;
+      --font:      'Courier New', Courier, monospace;
+      --bar-max:   180px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--green);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--green-lo); border-radius: 3px; }
+
+    /* ── Layout ────────────────────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    #header {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    #logo {
+      font-size: 18px;
+      font-weight: bold;
+      color: var(--green);
+      letter-spacing: 2px;
+      text-shadow: 0 0 8px var(--green);
+    }
+
+    #tagline { color: var(--gray); font-size: 11px; }
+
+    #header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #clock { color: var(--gray); font-size: 11px; }
+
+    /* ── Status bar ─────────────────────────────────────────────── */
+    #statusbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    #status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--gray);
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    #status-dot.idle    { background: var(--gray); box-shadow: none; }
+    #status-dot.active  { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 1s infinite; }
+    #status-dot.error   { background: var(--red);   box-shadow: 0 0 6px var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    #status-text { color: var(--green-dim); }
+
+    #btn-fetch {
+      margin-left: auto;
+      background: none;
+      border: 1px solid var(--green-dim);
+      color: var(--green);
+      font-family: var(--font);
+      font-size: 12px;
+      padding: 3px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    #btn-fetch:hover:not(:disabled) {
+      background: var(--green-lo);
+      border-color: var(--green);
+      box-shadow: 0 0 8px var(--green-lo);
+    }
+    #btn-fetch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #auto-refresh-label { color: var(--gray); font-size: 11px; cursor: pointer; user-select: none; }
+    #auto-refresh-label input { accent-color: var(--green); cursor: pointer; }
+
+    #keyword-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      background: var(--bg-panel);
+    }
+    #keyword-prompt { color: var(--green-dim); font-size: 11px; flex-shrink: 0; }
+    #keyword-input {
+      background: none;
+      border: none;
+      color: var(--yellow);
+      font-family: var(--font);
+      font-size: 12px;
+      width: 90px;
+      outline: none;
+      caret-color: var(--yellow);
+    }
+    #keyword-input::placeholder { color: var(--gray); }
+
+    #source-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      background: var(--bg-panel);
+    }
+    #source-wrap span { color: var(--green-dim); font-size: 11px; flex-shrink: 0; }
+    #source-select {
+      background: none;
+      border: none;
+      color: var(--yellow);
+      font-family: var(--font);
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+    #source-select option { background: var(--bg-panel); color: var(--yellow); }
+
+    #pages-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      background: var(--bg-panel);
+    }
+    #pages-wrap span { color: var(--green-dim); font-size: 11px; flex-shrink: 0; }
+    #pages-input {
+      background: none;
+      border: none;
+      color: var(--yellow);
+      font-family: var(--font);
+      font-size: 12px;
+      width: 28px;
+      outline: none;
+      caret-color: var(--yellow);
+    }
+
+    /* ── HH filter bar ──────────────────────────────────────────── */
+    #hh-filters {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      flex-shrink: 0;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .hh-filter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      background: var(--bg-panel);
+    }
+    .hh-filter-wrap span { color: var(--green-dim); font-size: 11px; flex-shrink: 0; }
+    .hh-filter-wrap select,
+    .hh-filter-wrap input[type="number"] {
+      background: none;
+      border: none;
+      color: var(--yellow);
+      font-family: var(--font);
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+    .hh-filter-wrap select option { background: var(--bg-panel); color: var(--yellow); }
+    .hh-filter-wrap input[type="number"] { width: 64px; caret-color: var(--yellow); }
+    .hh-filter-wrap input[type="number"]::placeholder { color: var(--gray); }
+    #hh-filter-salary-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      background: var(--bg-panel);
+      cursor: pointer;
+    }
+    #hh-filter-salary-label span { color: var(--green-dim); font-size: 11px; }
+    #hh-filter-salary-label input { accent-color: var(--green); cursor: pointer; }
+
+    /* ── Job meta (source, level, salary) ───────────────────────── */
+    .job-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .meta-badge {
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 2px;
+      border: 1px solid;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .meta-source-habr { color: #00b32c; border-color: #004d12; background: #001a06; }
+    .meta-source-hh   { color: var(--cyan); border-color: #004a5a; background: #002a3a; }
+    .meta-level       { color: var(--gray); border-color: #1a2a1a; background: transparent; }
+    .meta-salary      { color: var(--yellow); border-color: #3a3000; background: #1a1600; }
+    .meta-date        { color: var(--gray); border-color: #1a2a1a; background: transparent; }
+
+    /* ── Main columns ───────────────────────────────────────────── */
+    #main {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ── Panel base ─────────────────────────────────────────────── */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-title {
+      padding: 6px 10px;
+      background: var(--green-lo);
+      color: var(--green);
+      font-size: 11px;
+      letter-spacing: 1px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px;
+    }
+
+    /* ── Skills panel ───────────────────────────────────────────── */
+    #skills-panel { grid-row: 1; }
+
+    .skill-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 0;
+      border-bottom: 1px solid #0e1f0e;
+    }
+
+    .skill-rank {
+      color: var(--gray);
+      font-size: 10px;
+      width: 18px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .skill-name {
+      color: var(--cyan);
+      width: 110px;
+      flex-shrink: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    .skill-bar-wrap {
+      flex: 1;
+      height: 6px;
+      background: #0e1f0e;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .skill-bar {
+      height: 100%;
+      background: var(--green-dim);
+      border-radius: 2px;
+      transition: width 0.6s ease;
+    }
+    .skill-bar.top { background: var(--green); box-shadow: 0 0 4px var(--green); }
+
+    .skill-count {
+      color: var(--yellow);
+      font-size: 10px;
+      width: 28px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* ── Jobs panel ─────────────────────────────────────────────── */
+    #jobs-panel { grid-row: 1; }
+
+    .job-card {
+      border: 1px solid var(--border);
+      background: var(--bg-row);
+      padding: 7px 10px;
+      margin-bottom: 6px;
+    }
+    .job-card:hover { border-color: var(--green-dim); background: #161f16; }
+
+    .job-title {
+      color: var(--green);
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+
+    .job-company {
+      color: var(--cyan);
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+
+    .job-url {
+      color: var(--gray);
+      font-size: 10px;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .job-url:hover { color: var(--green-dim); text-decoration: underline; }
+
+    .job-skills {
+      margin-top: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .skill-tag {
+      background: var(--green-lo);
+      color: var(--green-dim);
+      border: 1px solid #1a3a1a;
+      padding: 1px 6px;
+      font-size: 10px;
+      border-radius: 2px;
+    }
+
+    .skill-tag.highlight {
+      background: #002a3a;
+      color: var(--cyan);
+      border-color: #004a5a;
+    }
+
+    /* ── Console / log panel ────────────────────────────────────── */
+    #console-panel {
+      grid-column: 1 / -1;
+      max-height: 130px;
+      flex-shrink: 0;
+    }
+
+    #console-output {
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--green-dim);
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .log-ts   { color: var(--gray); }
+    .log-info { color: var(--green-dim); }
+    .log-ok   { color: var(--green); }
+    .log-warn { color: var(--yellow); }
+    .log-err  { color: var(--red); }
+
+    /* ── Spinner / empty states ─────────────────────────────────── */
+    .spinner::after {
+      content: '';
+      animation: spin-chars 0.5s steps(4) infinite;
+    }
+    @keyframes spin-chars {
+      0%  { content: '|'; }
+      25% { content: '/'; }
+      50% { content: '—'; }
+      75% { content: '\\'; }
+    }
+
+    .empty-state {
+      color: var(--gray);
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+    }
+
+    /* ── Counter badges ─────────────────────────────────────────── */
+    .badge {
+      background: var(--green-lo);
+      border: 1px solid var(--border);
+      color: var(--yellow);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 2px;
+    }
+
+    /* ── Search ─────────────────────────────────────────────────── */
+    #search-wrap {
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    #search-wrap span { color: var(--green); font-size: 12px; }
+    #search {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--green);
+      font-family: var(--font);
+      font-size: 12px;
+      outline: none;
+      caret-color: var(--green);
+    }
+    #search::placeholder { color: var(--gray); }
+
+    /* ── Scanline overlay ───────────────────────────────────────── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0,0,0,0.07) 2px,
+        rgba(0,0,0,0.07) 4px
+      );
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <div id="header">
+    <div id="logo">JOB-INTEL</div>
+    <div id="tagline">// vacancy intelligence platform</div>
+    <div id="header-right">
+      <div id="clock"></div>
+    </div>
+  </div>
+
+  <!-- Status bar -->
+  <div id="statusbar">
+    <div id="status-dot" class="idle"></div>
+    <div id="status-text">ready</div>
+    <label id="auto-refresh-label">
+      <input type="checkbox" id="auto-refresh" /> auto-refresh 30s
+    </label>
+    <div id="source-wrap">
+      <span>source:</span>
+      <select id="source-select">
+        <option value="habr">habr</option>
+        <option value="hh">hh</option>
+      </select>
+    </div>
+    <div id="keyword-wrap">
+      <span id="keyword-prompt">&gt; keyword:</span>
+      <input id="keyword-input" type="text" value="Go" spellcheck="false" maxlength="64" />
+    </div>
+    <div id="pages-wrap">
+      <span>pages:</span>
+      <input id="pages-input" type="number" value="1" min="1" max="10" />
+    </div>
+    <button id="btn-fetch">[ FETCH ]</button>
+  </div>
+
+  <!-- HH filters (shown only when source=hh) -->
+  <div id="hh-filters">
+    <div class="hh-filter-wrap">
+      <span>experience:</span>
+      <select id="hh-experience">
+        <option value="">any</option>
+        <option value="noExperience">no experience</option>
+        <option value="between1And3">1–3 years</option>
+        <option value="between3And6">3–6 years</option>
+        <option value="moreThan6">&gt;6 years</option>
+      </select>
+    </div>
+    <div class="hh-filter-wrap">
+      <span>format:</span>
+      <select id="hh-work-format">
+        <option value="">any</option>
+        <option value="REMOTE">remote</option>
+        <option value="ONSITE">on-site</option>
+        <option value="HYBRID">hybrid</option>
+      </select>
+    </div>
+    <div class="hh-filter-wrap">
+      <span>salary ≥</span>
+      <input id="hh-salary" type="number" min="0" step="1000" placeholder="0" />
+    </div>
+    <div class="hh-filter-wrap">
+      <span>currency:</span>
+      <select id="hh-currency">
+        <option value="">any</option>
+        <option value="RUR">RUR</option>
+        <option value="USD">USD</option>
+        <option value="EUR">EUR</option>
+      </select>
+    </div>
+    <label id="hh-filter-salary-label">
+      <input type="checkbox" id="hh-only-salary" />
+      <span>with salary only</span>
+    </label>
+    <div class="hh-filter-wrap">
+      <span>period:</span>
+      <select id="hh-period">
+        <option value="0">all time</option>
+        <option value="1">1 day</option>
+        <option value="3">3 days</option>
+        <option value="7">7 days</option>
+        <option value="14">14 days</option>
+        <option value="30">30 days</option>
+      </select>
+    </div>
+    <div class="hh-filter-wrap">
+      <span>sort:</span>
+      <select id="hh-order">
+        <option value="">relevance</option>
+        <option value="publication_time">by date</option>
+        <option value="salary_desc">salary ↓</option>
+        <option value="salary_asc">salary ↑</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Main grid -->
+  <div id="main">
+
+    <!-- Left: skills -->
+    <div class="panel" id="skills-panel">
+      <div class="panel-title">
+        <span>// TOP SKILLS</span>
+        <span class="badge" id="skills-count">0</span>
+      </div>
+      <div class="panel-body" id="skills-body">
+        <div class="empty-state">no data — hit [ FETCH ]</div>
+      </div>
+    </div>
+
+    <!-- Right: jobs -->
+    <div class="panel" id="jobs-panel">
+      <div class="panel-title">
+        <span>// JOB LISTINGS</span>
+        <span class="badge" id="jobs-count">0</span>
+      </div>
+      <div id="search-wrap">
+        <span>&gt;</span>
+        <input id="search" type="text" placeholder="filter by title, company or skill..." spellcheck="false" />
+      </div>
+      <div class="panel-body" id="jobs-body">
+        <div class="empty-state">no data — hit [ FETCH ]</div>
+      </div>
+    </div>
+
+    <!-- Bottom: console -->
+    <div class="panel" id="console-panel">
+      <div class="panel-title"><span>// CONSOLE</span></div>
+      <div class="panel-body">
+        <div id="console-output"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  'use strict';
+
+  /* ── Config ──────────────────────────────────────────────────── */
+  const API_BASE        = '';          // same origin; change to 'http://localhost:8080' for dev
+  const TOP_N           = 20;
+  const AUTO_REFRESH_MS = 30_000;
+  const MAX_LOG_LINES   = 200;
+
+  /* ── State ───────────────────────────────────────────────────── */
+  let allJobs      = [];
+  let topSkills    = [];
+  let isFetching   = false;
+  let autoTimer    = null;
+  let logLines     = 0;
+
+  /* ── DOM refs ────────────────────────────────────────────────── */
+  const $dot          = document.getElementById('status-dot');
+  const $statusText   = document.getElementById('status-text');
+  const $btnFetch     = document.getElementById('btn-fetch');
+  const $autoRefresh  = document.getElementById('auto-refresh');
+  const $keywordInput = document.getElementById('keyword-input');
+  const $sourceSelect = document.getElementById('source-select');
+  const $pagesInput   = document.getElementById('pages-input');
+  const $pagesWrap    = document.getElementById('pages-wrap');
+  const $hhFilters    = document.getElementById('hh-filters');
+  const $hhExperience = document.getElementById('hh-experience');
+  const $hhWorkFormat = document.getElementById('hh-work-format');
+  const $hhSalary     = document.getElementById('hh-salary');
+  const $hhCurrency   = document.getElementById('hh-currency');
+  const $hhOnlySalary = document.getElementById('hh-only-salary');
+  const $hhPeriod     = document.getElementById('hh-period');
+  const $hhOrder      = document.getElementById('hh-order');
+  const $clock       = document.getElementById('clock');
+  const $skillsBody  = document.getElementById('skills-body');
+  const $skillsCount = document.getElementById('skills-count');
+  const $jobsBody    = document.getElementById('jobs-body');
+  const $jobsCount   = document.getElementById('jobs-count');
+  const $console     = document.getElementById('console-output');
+  const $search      = document.getElementById('search');
+
+  // All HH-only filter elements for bulk enable/disable.
+  const hhFilterEls = [$hhExperience, $hhWorkFormat, $hhSalary, $hhCurrency, $hhOnlySalary, $hhPeriod, $hhOrder];
+
+  /* ── Clock ───────────────────────────────────────────────────── */
+  function updateClock() {
+    const now = new Date();
+    $clock.textContent = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  /* ── Logging ─────────────────────────────────────────────────── */
+  function log(msg, cls = 'log-info') {
+    const ts  = new Date().toISOString().slice(11, 19);
+    const el  = document.createElement('div');
+    el.innerHTML = `<span class="log-ts">[${ts}]</span> <span class="${cls}">${escHtml(msg)}</span>`;
+    $console.appendChild(el);
+    logLines++;
+    // trim old lines
+    while (logLines > MAX_LOG_LINES) {
+      $console.removeChild($console.firstChild);
+      logLines--;
+    }
+    $console.parentElement.scrollTop = $console.parentElement.scrollHeight;
+  }
+
+  /* ── Status ──────────────────────────────────────────────────── */
+  function setStatus(state, text) {
+    $dot.className = state;  // idle | active | error
+    $statusText.textContent = text;
+  }
+
+  /* ── Fetch wrapper ───────────────────────────────────────────── */
+  async function apiFetch(path, method = 'GET', body = null) {
+    const opts = { method };
+    if (body !== null) {
+      opts.headers = { 'Content-Type': 'application/json' };
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(API_BASE + path, opts);
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+    return res.json();
+  }
+
+  /* ── Data load ───────────────────────────────────────────────── */
+
+  // Poll /fetch/status until idle, then reload jobs+stats.
+  async function pollUntilIdle() {
+    while (true) {
+      await new Promise(r => setTimeout(r, 1500));
+      let s;
+      try { s = await apiFetch('/fetch/status'); } catch { break; }
+      if (s?.status !== 'busy') break;
+    }
+  }
+
+  async function loadData() {
+    if (isFetching) return;
+    const keyword = $keywordInput.value.trim();
+    if (!keyword) {
+      log('error: keyword is empty', 'log-err');
+      return;
+    }
+    const source = $sourceSelect.value;
+    const pages  = parseInt($pagesInput.value, 10) || 1;
+
+    isFetching = true;
+    $btnFetch.disabled = true;
+    $keywordInput.disabled = true;
+    $sourceSelect.disabled = true;
+    $pagesInput.disabled = true;
+    hhFilterEls.forEach(el => { el.disabled = true; });
+    setStatus('active', `fetching "${keyword}" from ${source}...`);
+    log(`POST /fetch — source="${source}" keyword="${keyword}" pages=${pages}`, 'log-warn');
+
+    // Build request body; include HH filters only when source is hh.
+    const body = { keyword, source, pages };
+    if (source === 'hh') {
+      const exp    = $hhExperience.value;
+      const sched  = $hhWorkFormat.value;
+      const sal    = parseInt($hhSalary.value, 10) || 0;
+      const period = parseInt($hhPeriod.value, 10) || 0;
+      const order  = $hhOrder.value;
+      if (exp)    body.experience = exp;
+      if (sched)  body.work_format = sched;
+      if (sal > 0) {
+        body.salary        = sal;
+        body.currency_code = $hhCurrency.value;
+      }
+      if ($hhOnlySalary.checked) body.only_with_salary = true;
+      if (period > 0) body.search_period = period;
+      if (order)  body.order_by = order;
+    }
+
+    try {
+      // Ask backend to start a fetch (may 409 if already running — that's fine).
+      const trigger = await apiFetch('/fetch', 'POST', body).catch(e => {
+        if (e.message.includes('409')) return { status: 'busy' };
+        throw e;
+      });
+      log(`backend: ${trigger.message ?? trigger.status}`, 'log-info');
+
+      // Wait for the fetch to finish before reading results.
+      await pollUntilIdle();
+
+      // Read fresh data in parallel.
+      const [statsData, jobsData] = await Promise.all([
+        apiFetch(`/stats?top=${TOP_N}`).catch(() => null),
+        apiFetch('/jobs'),
+      ]);
+
+      allJobs   = jobsData ?? [];
+      topSkills = statsData ?? [];
+
+      renderSkills();
+      renderJobs($search.value);
+
+      log(`loaded ${allJobs.length} jobs, ${topSkills.length} skill entries`, 'log-ok');
+      setStatus('idle', `source=${source} keyword="${keyword}" · last update: ${new Date().toISOString().slice(11, 19)} UTC`);
+    } catch (err) {
+      log(`error: ${err.message}`, 'log-err');
+      setStatus('error', 'fetch failed — check console');
+    } finally {
+      isFetching = false;
+      $btnFetch.disabled = false;
+      $keywordInput.disabled = false;
+      $sourceSelect.disabled = false;
+      $pagesInput.disabled = false;
+      hhFilterEls.forEach(el => { el.disabled = false; });
+    }
+  }
+
+  // Convenience: also allow a plain GET-only refresh (no scrape).
+  async function refreshDisplay() {
+    try {
+      const [statsData, jobsData] = await Promise.all([
+        apiFetch(`/stats?top=${TOP_N}`).catch(() => null),
+        apiFetch('/jobs'),
+      ]);
+      allJobs   = jobsData ?? [];
+      topSkills = statsData ?? [];
+      renderSkills();
+      renderJobs($search.value);
+    } catch { /* silent */ }
+  }
+
+  /* ── Render skills ───────────────────────────────────────────── */
+  function renderSkills() {
+    if (!topSkills.length) {
+      $skillsBody.innerHTML = '<div class="empty-state">no skill data</div>';
+      $skillsCount.textContent = '0';
+      return;
+    }
+
+    const maxCount = topSkills[0]?.count ?? 1;
+    const frag = document.createDocumentFragment();
+
+    topSkills.forEach((s, i) => {
+      const pct  = Math.round((s.count / maxCount) * 100);
+      const row  = document.createElement('div');
+      row.className = 'skill-row';
+      row.innerHTML = `
+        <span class="skill-rank">${i + 1}.</span>
+        <span class="skill-name" title="${escHtml(s.skill)}">${escHtml(s.skill)}</span>
+        <div class="skill-bar-wrap">
+          <div class="skill-bar${i < 3 ? ' top' : ''}" style="width:${pct}%"></div>
+        </div>
+        <span class="skill-count">${s.count}</span>
+      `;
+      frag.appendChild(row);
+    });
+
+    $skillsBody.innerHTML = '';
+    $skillsBody.appendChild(frag);
+    $skillsCount.textContent = topSkills.length;
+  }
+
+  /* ── Render jobs ─────────────────────────────────────────────── */
+  function renderJobs(filter = '') {
+    const q = filter.toLowerCase().trim();
+    const topSet = new Set(topSkills.slice(0, 5).map(s => s.skill.toLowerCase()));
+
+    const visible = q
+      ? allJobs.filter(j =>
+          j.title?.toLowerCase().includes(q) ||
+          j.company?.toLowerCase().includes(q) ||
+          j.skills?.some(s => s.toLowerCase().includes(q))
+        )
+      : allJobs;
+
+    $jobsCount.textContent = visible.length;
+
+    if (!visible.length) {
+      $jobsBody.innerHTML = `<div class="empty-state">${q ? 'no matches' : 'no data — hit [ FETCH ]'}</div>`;
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+
+    visible.forEach(job => {
+      const card = document.createElement('div');
+      card.className = 'job-card';
+
+      const skillsHtml = (job.skills ?? []).length
+        ? (job.skills ?? []).map(s => {
+            const hi = topSet.has(s.toLowerCase()) ? ' highlight' : '';
+            return `<span class="skill-tag${hi}">${escHtml(s)}</span>`;
+          }).join('')
+        : '<span style="color:var(--gray);font-size:10px">—</span>';
+
+      const srcCls   = job.source === 'hh' ? 'meta-source-hh' : 'meta-source-habr';
+      const srcBadge = job.source   ? `<span class="meta-badge ${srcCls}">${escHtml(job.source)}</span>` : '';
+      const lvlBadge = job.level    ? `<span class="meta-badge meta-level">${escHtml(job.level)}</span>` : '';
+      const salBadge = job.salary   ? `<span class="meta-badge meta-salary">${fmtSalary(job.salary)}</span>` : '';
+      const dateBadge = job.posted_at ? `<span class="meta-badge meta-date">${job.posted_at.slice(0, 10)}</span>` : '';
+
+      card.innerHTML = `
+        <div class="job-title">&gt; ${escHtml(job.title ?? 'Untitled')}</div>
+        <div class="job-company">@ ${escHtml(job.company ?? 'Unknown')}</div>
+        <a class="job-url" href="${escAttr(job.url ?? '#')}" target="_blank" rel="noopener">${escHtml(job.url ?? '')}</a>
+        <div class="job-meta">${srcBadge}${lvlBadge}${salBadge}${dateBadge}</div>
+        <div class="job-skills">${skillsHtml}</div>
+      `;
+      frag.appendChild(card);
+    });
+
+    $jobsBody.innerHTML = '';
+    $jobsBody.appendChild(frag);
+  }
+
+  /* ── Search ──────────────────────────────────────────────────── */
+  let searchTimer = null;
+  $search.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => renderJobs($search.value), 150);
+  });
+
+  /* ── Auto-refresh ────────────────────────────────────────────── */
+  function toggleAutoRefresh(on) {
+    clearInterval(autoTimer);
+    if (on) {
+      autoTimer = setInterval(refreshDisplay, AUTO_REFRESH_MS);
+      log(`auto-refresh enabled (every ${AUTO_REFRESH_MS / 1000}s, read-only)`, 'log-info');
+    } else {
+      log('auto-refresh disabled', 'log-info');
+    }
+  }
+
+  $autoRefresh.addEventListener('change', () => toggleAutoRefresh($autoRefresh.checked));
+  $btnFetch.addEventListener('click', loadData);
+  $keywordInput.addEventListener('keydown', e => { if (e.key === 'Enter') loadData(); });
+
+  // Show pages control and HH filters only when source is hh.
+  function updatePagesVisibility() {
+    const isHH = $sourceSelect.value === 'hh';
+    $pagesWrap.style.display  = isHH ? 'flex' : 'none';
+    $hhFilters.style.display  = isHH ? 'flex' : 'none';
+  }
+  $sourceSelect.addEventListener('change', updatePagesVisibility);
+  updatePagesVisibility();
+
+  /* ── Utilities ───────────────────────────────────────────────── */
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function escAttr(str) { return escHtml(str); }
+
+  function fmtSalary(s) {
+    if (!s) return '';
+    const parts = [];
+    if (s.min) parts.push(s.min.toLocaleString());
+    if (s.max) parts.push(s.max.toLocaleString());
+    const range = parts.length === 2 ? parts.join('–') : (parts[0] ?? '?');
+    return `${range} ${s.currency ?? ''}`.trim();
+  }
+
+  /* ── Boot ────────────────────────────────────────────────────── */
+  log('job-intel terminal v1.0 ready', 'log-ok');
+  log('endpoints: GET /jobs  GET /stats?top=N', 'log-info');
+  log('press [ FETCH ] or enable auto-refresh to load data', 'log-info');
+</script>
+</body>
+</html>
